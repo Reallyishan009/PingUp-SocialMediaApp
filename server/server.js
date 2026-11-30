@@ -15,7 +15,14 @@ const app = express();
 await connectDB();
 
 app.use(express.json());
-app.use(cors());
+// Browsers may only call the API from these origins (FRONTEND_URL can hold several, comma-separated).
+// Requests with no Origin header (Inngest, curl, mobile) are not browser cross-site calls and pass through.
+const allowedOrigins = [
+    'https://pingup-frontend-five.vercel.app',
+    'http://localhost:5173',
+    ...(process.env.FRONTEND_URL || '').split(',').map(o => o.trim().replace(/\/$/, '')).filter(Boolean),
+]
+app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)) }));
 app.use(clerkMiddleware());
 
 app.get('/', (req, res)=> res.send('Server is running'))

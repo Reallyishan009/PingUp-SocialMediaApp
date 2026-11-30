@@ -52,6 +52,7 @@ React 19 + Vite + Redux Toolkit + Clerk  ->  Express 5  ->  MongoDB (Mongoose 8)
 | `client/src/features` | Redux slices: user, connections, messages |
 | `server/models` | `User` (string id from Clerk, followers, following, connections), `Post`, `Story`, `Message`, `Connection` |
 | `server/routes` | `/api/user`, `/api/post`, `/api/story`, `/api/message` (including `POST /stream-ticket` and `GET /stream?ticket=`), `/api/inngest` |
+| `server/server.js` | CORS allowlist: the production client, `http://localhost:5173` and anything in `FRONTEND_URL` (comma-separated) |
 | `server/inngest/index.js` | `sync-user-from-clerk`, `update-user-from-clerk`, `delete-user-with-clerk`, connection-request reminder, `story-delete`, unseen-message notification |
 
 ## Run it locally
@@ -107,7 +108,6 @@ No automated test covers the API, the feed, the stories or the chat, and no chec
 ## Honest limits
 
 - **No tests** and a red lint run (16 errors).
-- **Open CORS.** The server calls `cors()` with no allowlist.
 - **Comments, mentions and dark mode are not implemented,** although earlier versions of this README described them. A like is the only reaction.
 - **Email addresses are hidden at the schema level** (`select: false` on `User.email`). The reminder jobs ask for them explicitly with `+email`; any new code that needs an address must do the same.
 - **Stream tickets are signed with `CLERK_SECRET_KEY`** and last 60 seconds; the client fetches a fresh one on every reconnect. Move to a dedicated secret if you want to rotate them separately.
@@ -118,11 +118,10 @@ No automated test covers the API, the feed, the stories or the chat, and no chec
 
 ## What is left to do
 
-1. Restrict CORS to the client origin.
-2. Add API tests (feed, follow and connect, story expiry) and fix the lint errors.
-3. Add comments, post deletion, and notifications for likes if wanted.
-4. Add upload size limits and type checks.
-5. Replace the client README.
+1. Add API tests (feed, follow and connect, story expiry) and fix the lint errors.
+2. Add comments, post deletion, and notifications for likes if wanted.
+3. Add upload size limits and type checks.
+4. Replace the client README.
 
 ## How AI was used
 
