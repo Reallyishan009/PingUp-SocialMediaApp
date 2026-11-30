@@ -1,65 +1,72 @@
-# 🚀 PingUp — The Modern Social Media Experience
+# PingUp
 
-<!-- GitHub Stars Badge -->
+Social media app: profiles, posts with images, 24-hour stories, followers and connections, and real-time direct messages.
+
 [![GitHub stars](https://img.shields.io/github/stars/Reallyishan009/PingUp-SocialMediaApp?style=social)](https://github.com/Reallyishan009/PingUp-SocialMediaApp/stargazers)
-<!-- GitHub Forks Badge -->
 [![GitHub forks](https://img.shields.io/github/forks/Reallyishan009/PingUp-SocialMediaApp?style=social)](https://github.com/Reallyishan009/PingUp-SocialMediaApp/network/members)
 
+Live app: https://pingup-frontend-five.vercel.app/
 
----
+## Features
 
-A **next-gen social media platform** where users can connect, share, and engage in *real-time*.  
-**PingUp** is engineered for speed, security, and seamless social interaction — built using modern web technologies for blazing fast performance and an intuitive user experience.
+- Sign-in and sign-up with [Clerk](https://clerk.com/); the API verifies the session on protected routes
+- Feed of posts from you and the people you follow, with image upload and likes
+- Stories that expire automatically
+- Discover people, follow and unfollow, send and accept connection requests
+- Direct messages with image attachments, delivered live over server-sent events (SSE)
+- Edit your profile (photo, cover, bio, location)
+- Email reminders for pending connection requests and unseen messages
 
-🔗 Live App: [https://pingup-frontend-five.vercel.app/](https://pingup-frontend-five.vercel.app/)
----
+## Tech stack
 
-## ✨ Features
+| Part | Stack |
+|---|---|
+| `client` | React 19, Vite 7, Tailwind CSS 4, Redux Toolkit, React Router, Clerk, react-hot-toast, Moment.js |
+| `server` | Express 5, MongoDB with Mongoose, Clerk Express, ImageKit (media), Multer (uploads), Inngest (background jobs, Clerk user sync, email), Nodemailer |
 
-- 🔐 **Secure Authentication** using [Clerk](https://clerk.com/) for smooth sign-in/sign-up  
-- 📸 **Instant Media Uploads** powered by ImageKit  
-- 💬 **Real-Time News Feeds** to catch up on all the latest posts instantly  
-- 🌓 **Dark Mode Support** — easy on your eyes anytime  
-- 🔔 **Smart Notifications** for likes, comments, and mentions  
-- 📱 **Fully Responsive Design** for desktop, tablet, and phones  
-- ⚡ **Optimized Performance** with Vite + React 19  
-- 🔒 **Robust API Security** with Clerk middleware and CORS  
+Both folders deploy to Vercel (`vercel.json` in each).
 
----
+## Run locally
 
-## 🛠 Tech Stack
+Needs Node.js 18+, MongoDB, and accounts for Clerk, ImageKit, Inngest and an SMTP provider.
 
-### Frontend  
-- ⚛️ React 19 + Vite  
-- 🎨 Tailwind CSS  
-- 🔥 Redux Toolkit  
-- 🔔 React Hot Toast  
-- 📆 Moment.js  
+```bash
+# API
+cd server
+npm install
+# create .env, see below
+npm run server        # or: npm start
 
-### Backend  
-- 🚀 Express 5  
-- 🗄️ MongoDB + Mongoose  
-- 📩 Nodemailer for emails  
-- 📷 ImageKit for hosting media  
-- 🛡 Clerk authentication  
-- 📦 Multer for file uploads  
+# Web
+cd client
+npm install
+# create .env, see below
+npm run dev
+```
 
----
+Server `.env`:
 
-## 🌍 Live Demo
+```
+PORT=4000
+MONGODB_URI=
+FRONTEND_URL=
+CLERK_SECRET_KEY=
+CLERK_PUBLISHABLE_KEY=
+IMAGEKIT_PUBLIC_KEY=
+IMAGEKIT_PRIVATE_KEY=
+IMAGEKIT_URL_ENDPOINT=
+SMTP_USER=
+SMTP_PASS=
+SENDER_EMAIL=
+```
 
-Experience it now!  
-[**🔗 PingUp — Live App**](https://pingup-frontend-five.vercel.app/)
+Client `.env`:
 
----
+```
+VITE_BASEURL=http://localhost:4000
+VITE_CLERK_PUBLISHABLE_KEY=
+```
 
-## 💌 Connect & Support
+Point an Inngest endpoint at `/api/inngest` on the server so Clerk user events and the email jobs run.
 
-If you like this project, please **⭐ star the repo** and share your feedback!  
-Help this community grow stronger with your support.
-
-
-
----
-
-*Made with ❤️ by [Reallyishan009](https://github.com/Reallyishan009)*
+Made by [Reallyishan009](https://github.com/Reallyishan009).
