@@ -32,7 +32,7 @@ People who want a lightweight place to post and message friends. It is the inten
 - **Post.** Text, up to four images, or both (`text`, `image`, `text_with_image`). Images upload through Multer to ImageKit.
 - **Read a feed** of your own posts and posts from your connections and the people you follow, newest first, and **like** posts.
 - **Share stories.** Text, image or video stories; an Inngest job deletes each story after 24 hours.
-- **Discover people** by name, username, email or location; **follow** and **unfollow**; **send, accept** connection requests and see your connections, followers and following.
+- **Discover people** by name, username or location (the search text is matched literally, results are capped at 30, and email addresses are never searched or returned); **follow** and **unfollow**; **send, accept** connection requests and see your connections, followers and following.
 - **Edit your profile:** name, username, bio, location, profile picture, cover photo.
 - **Message** a person with text or an image. Messages arrive live through a server-sent events stream (opened with a 60-second signed ticket that the signed-in client requests first), and a toast shows a new message when you are elsewhere in the app. A recent-messages list shows your latest chats.
 - **Get reminder emails** (Nodemailer): a connection request that is still pending after 24 hours, and unseen messages.
@@ -106,10 +106,10 @@ No automated test covers the API, the feed, the stories or the chat, and no chec
 
 ## Honest limits
 
-- **Discover exposes emails.** `POST /api/user/discover` searches username, email, name and location with a regular expression built from user input and returns whole user records, so any signed-in user can list other users' email addresses, and a crafted pattern can be slow.
 - **No tests** and a red lint run (16 errors).
 - **Open CORS.** The server calls `cors()` with no allowlist.
 - **Comments, mentions and dark mode are not implemented,** although earlier versions of this README described them. A like is the only reaction.
+- **Email addresses are hidden at the schema level** (`select: false` on `User.email`). The reminder jobs ask for them explicitly with `+email`; any new code that needs an address must do the same.
 - **Stream tickets are signed with `CLERK_SECRET_KEY`** and last 60 seconds; the client fetches a fresh one on every reconnect. Move to a dedicated secret if you want to rotate them separately.
 - **One chat connection per user.** The stream map keeps a single response per user id, so a second tab or device takes over.
 - **Media is trusted by file type only,** with no size limit shown in the code beyond Multer's defaults.
@@ -118,12 +118,11 @@ No automated test covers the API, the feed, the stories or the chat, and no chec
 
 ## What is left to do
 
-1. Return only public fields from Discover and escape the search text.
-2. Restrict CORS to the client origin.
-3. Add API tests (feed, follow and connect, story expiry) and fix the lint errors.
-4. Add comments, post deletion, and notifications for likes if wanted.
-5. Add upload size limits and type checks.
-6. Replace the client README.
+1. Restrict CORS to the client origin.
+2. Add API tests (feed, follow and connect, story expiry) and fix the lint errors.
+3. Add comments, post deletion, and notifications for likes if wanted.
+4. Add upload size limits and type checks.
+5. Replace the client README.
 
 ## How AI was used
 

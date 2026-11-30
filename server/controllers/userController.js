@@ -99,23 +99,28 @@ export const updateUserData = async (req, res) => {
     }
 }
 
-// Find Users using username, email, location, name
+// Find Users using username, location, name
 export const discoverUsers = async (req, res) => {
     try {
         const { userId } = req.auth()
         const { input } = req.body;
 
-        const allUsers = await User.find(
-            {
-                $or: [
-                    {username: new RegExp(input, 'i')},
-                    {email: new RegExp(input, 'i')},
-                    {full_name: new RegExp(input, 'i')},
-                    {location: new RegExp(input, 'i')},
-                ]
-            }
-        )
-        const filteredUsers = allUsers.filter(user=> user._id !== userId);
+        if(typeof input !== 'string' || !input.trim()){
+            return res.json({success: true, users: []})
+        }
+
+        // Search text is matched literally (escaped), never as a regular expression,
+        // and never against the email address. The email field is also excluded from the schema's default selection.
+        const pattern = new RegExp(input.trim().slice(0, 50).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+
+        const filteredUsers = await User.find({
+            _id: { $ne: userId },
+            $or: [
+                {username: pattern},
+                {full_name: pattern},
+                {location: pattern},
+            ]
+        }).limit(30)
 
         res.json({success: true, users: filteredUsers})
         
