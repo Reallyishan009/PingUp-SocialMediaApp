@@ -1,13 +1,23 @@
 import fs from "fs";
 import imagekit from "../configs/imageKit.js";
 import Message from "../models/Message.js";
+import { signTicket, verifyTicket } from "../middlewares/streamTicket.js";
 
 // Create an empty object to store SS Event connections
 const connections = {}; 
 
-// Controller function for the SSE endpoint
+// Hand the signed-in user a short-lived ticket for opening their own message stream
+export const createStreamTicket = (req, res) => {
+    const { userId } = req.auth();
+    res.json({ success: true, ticket: signTicket(userId) });
+}
+
+// Controller function for the SSE endpoint. The user id comes from the signed ticket, never from the URL.
 export const sseController = (req, res)=>{
-    const { userId } = req.params
+    const userId = verifyTicket(req.query.ticket)
+    if(!userId){
+        return res.status(401).json({ success: false, message: 'invalid or expired stream ticket' })
+    }
     console.log('New client connected : ', userId)
 
     // Set SSE headers
@@ -24,8 +34,8 @@ export const sseController = (req, res)=>{
 
     // Handle client disconnection
     req.on('close', ()=>{
-        // Remove the client's response object from the connections array
-        delete connections[userId];
+        // Only remove our own entry: a newer connection for the same user may have replaced it
+        if(connections[userId] === res) delete connections[userId];
         console.log('Client disconnected');
     })
 }

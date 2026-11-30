@@ -34,7 +34,7 @@ People who want a lightweight place to post and message friends. It is the inten
 - **Share stories.** Text, image or video stories; an Inngest job deletes each story after 24 hours.
 - **Discover people** by name, username, email or location; **follow** and **unfollow**; **send, accept** connection requests and see your connections, followers and following.
 - **Edit your profile:** name, username, bio, location, profile picture, cover photo.
-- **Message** a person with text or an image. Messages arrive live through a server-sent events stream, and a toast shows a new message when you are elsewhere in the app. A recent-messages list shows your latest chats.
+- **Message** a person with text or an image. Messages arrive live through a server-sent events stream (opened with a 60-second signed ticket that the signed-in client requests first), and a toast shows a new message when you are elsewhere in the app. A recent-messages list shows your latest chats.
 - **Get reminder emails** (Nodemailer): a connection request that is still pending after 24 hours, and unseen messages.
 
 ## Architecture
@@ -51,7 +51,7 @@ React 19 + Vite + Redux Toolkit + Clerk  ->  Express 5  ->  MongoDB (Mongoose 8)
 | `client/src/pages` | Layout, Login, Feed, Discover, Connections, Messages, ChatBox, CreatePost, Profile |
 | `client/src/features` | Redux slices: user, connections, messages |
 | `server/models` | `User` (string id from Clerk, followers, following, connections), `Post`, `Story`, `Message`, `Connection` |
-| `server/routes` | `/api/user`, `/api/post`, `/api/story`, `/api/message`, `/api/inngest` |
+| `server/routes` | `/api/user`, `/api/post`, `/api/story`, `/api/message` (including `POST /stream-ticket` and `GET /stream?ticket=`), `/api/inngest` |
 | `server/inngest/index.js` | `sync-user-from-clerk`, `update-user-from-clerk`, `delete-user-with-clerk`, connection-request reminder, `story-delete`, unseen-message notification |
 
 ## Run it locally
@@ -106,11 +106,11 @@ No automated test covers the API, the feed, the stories or the chat, and no chec
 
 ## Honest limits
 
-- **The live message stream is not authenticated.** `GET /api/message/:userId` (the server-sent events endpoint) has no `protect` middleware. Anyone who knows or guesses a user id can open it and receive that person's incoming messages as they arrive, and a second connection for the same id replaces the first. Add `protect` and use the id from the session instead of the URL.
 - **Discover exposes emails.** `POST /api/user/discover` searches username, email, name and location with a regular expression built from user input and returns whole user records, so any signed-in user can list other users' email addresses, and a crafted pattern can be slow.
 - **No tests** and a red lint run (16 errors).
 - **Open CORS.** The server calls `cors()` with no allowlist.
 - **Comments, mentions and dark mode are not implemented,** although earlier versions of this README described them. A like is the only reaction.
+- **Stream tickets are signed with `CLERK_SECRET_KEY`** and last 60 seconds; the client fetches a fresh one on every reconnect. Move to a dedicated secret if you want to rotate them separately.
 - **One chat connection per user.** The stream map keeps a single response per user id, so a second tab or device takes over.
 - **Media is trusted by file type only,** with no size limit shown in the code beyond Multer's defaults.
 - **The route file is misspelt** (`userRotes.js`), which is harmless but easy to trip over.
@@ -118,7 +118,7 @@ No automated test covers the API, the feed, the stories or the chat, and no chec
 
 ## What is left to do
 
-1. Protect the message stream and verify the user id against the session, and return only public fields from Discover (escape the search text).
+1. Return only public fields from Discover and escape the search text.
 2. Restrict CORS to the client origin.
 3. Add API tests (feed, follow and connect, story expiry) and fix the lint errors.
 4. Add comments, post deletion, and notifications for likes if wanted.

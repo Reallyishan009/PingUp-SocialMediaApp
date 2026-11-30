@@ -17,6 +17,7 @@ import { fetchUser } from './features/user/userSlice'
 import { fetchConnections } from './features/connections/connectionsSlice'
 import { addMessage } from './features/messages/messagesSlice'
 import Notification from './components/Notification'
+import api from './api/axios'
 
 const App = () => {
   const {user} = useUser()
@@ -43,25 +44,46 @@ const App = () => {
   },[pathname])
 
   useEffect(()=>{
-    if(user){
-      const eventSource = new EventSource(import.meta.env.VITE_BASEURL + '/api/message/' + user.id);
+    if(!user) return
+    let eventSource
+    let retry
+    let cancelled = false
 
-      eventSource.onmessage = (event)=>{
-        const message = JSON.parse(event.data)
+    // The stream needs a short-lived ticket, so every (re)connect fetches a fresh one
+    const connect = async ()=>{
+      try{
+        const token = await getToken()
+        const { data } = await api.post('/api/message/stream-ticket', {}, { headers: { Authorization: `Bearer ${token}` } })
+        if(cancelled || !data.success) return
+        eventSource = new EventSource(import.meta.env.VITE_BASEURL + '/api/message/stream?ticket=' + encodeURIComponent(data.ticket))
 
-        if(pathnameRef.current === ('/messages/' + message.from_user_id._id)){
-          dispatch(addMessage(message))
-        }else{
-          toast.custom((t)=>(
-            <Notification t={t} message={message}/>
-          ), {position: "bottom-right"})
+        eventSource.onmessage = (event)=>{
+          const message = JSON.parse(event.data)
+
+          if(pathnameRef.current === ('/messages/' + message.from_user_id._id)){
+            dispatch(addMessage(message))
+          }else{
+            toast.custom((t)=>(
+              <Notification t={t} message={message}/>
+            ), {position: "bottom-right"})
+          }
         }
-      }
-      return ()=>{
-        eventSource.close()
+        eventSource.onerror = ()=>{
+          eventSource.close()
+          if(!cancelled) retry = setTimeout(connect, 3000)
+        }
+      }catch{
+        if(!cancelled) retry = setTimeout(connect, 5000)
       }
     }
-  },[user, dispatch])
+    connect()
+
+    return ()=>{
+      cancelled = true
+      clearTimeout(retry)
+      eventSource?.close()
+    }
+  },[user, getToken, dispatch])
   
   return (
     <>
